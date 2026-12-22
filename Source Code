@@ -1,0 +1,626 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050307">
+<title>Love in Every Language</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050307;
+    color: #f6eaf1;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 18px 25px;
+}
+
+.top {
+    width: min(920px, 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: 11px/1.4 monospace;
+    letter-spacing: .14em;
+    color: #b9a6b5;
+    text-transform: uppercase;
+}
+
+.dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8bf0bc;
+    box-shadow: 0 0 12px #8bf0bc;
+    margin-right: 8px;
+}
+
+.caption {
+    text-align: center;
+    text-shadow: 0 2px 18px #000;
+    max-width: 650px;
+}
+
+.caption h1 {
+    font-size: clamp(23px, 4vw, 42px);
+    font-weight: 400;
+    letter-spacing: .06em;
+    margin: 0 0 9px;
+}
+
+.caption p {
+    font: 11px/1.5 monospace;
+    letter-spacing: .13em;
+    color: #bba9b7;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.bottom {
+    font: italic 13px/1.5 Georgia, serif;
+    color: #bca8b7;
+    text-align: center;
+    opacity: .8;
+}
+
+.progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #6ed7a2, #f2a2c7);
+    width: 0;
+    box-shadow: 0 0 12px #e58db7;
+}
+
+.hint {
+    position: fixed;
+    right: 17px;
+    bottom: 16px;
+    color: #806f7d;
+    font: 10px monospace;
+    letter-spacing: .1em;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="scene"></canvas>
+
+<div class="hud">
+
+    <div class="top">
+        <span><i class="dot"></i>LOVE.EXE</span>
+        <span id="counter">A small universe of words</span>
+    </div>
+
+    <div class="caption">
+        <h1>Love has no single language.</h1>
+        <p>117 languages · one feeling</p>
+    </div>
+
+    <div class="bottom">
+        yet every language knows how to express it.
+    </div>
+
+</div>
+
+<div class="progress" id="progress"></div>
+
+<div class="hint">
+    MOVE YOUR POINTER TO EXPLORE
+</div>
+
+<script>
+(() => {
+
+const canvas = document.querySelector('#scene');
+const ctx = canvas.getContext('2d');
+const progress = document.querySelector('#progress');
+const counter = document.querySelector('#counter');
+
+const phrases = [
+
+['English','I love you'],
+['Spanish','Te amo'],
+['French','Je t’aime'],
+['Italian','Ti amo'],
+['Portuguese','Eu te amo'],
+['German','Ich liebe dich'],
+['Dutch','Ik hou van jou'],
+['Swedish','Jag älskar dig'],
+['Norwegian','Jeg elsker deg'],
+['Danish','Jeg elsker dig'],
+['Finnish','Rakastan sinua'],
+['Icelandic','Ég elska þig'],
+['Polish','Kocham cię'],
+['Czech','Miluji tě'],
+['Slovak','Ľúbim ťa'],
+['Hungarian','Szeretlek'],
+['Romanian','Te iubesc'],
+['Greek','Σ’ αγαπώ'],
+['Russian','Я тебя люблю'],
+['Ukrainian','Я тебе кохаю'],
+['Bulgarian','Обичам те'],
+['Serbian','Волим те'],
+['Croatian','Volim te'],
+['Turkish','Seni seviyorum'],
+['Arabic','أحبك'],
+['Hebrew','אני אוהב אותך'],
+['Persian','دوستت دارم'],
+['Hindi','मैं तुमसे प्यार करता हूँ'],
+['Bengali','আমি তোমাকে ভালোবাসি'],
+['Urdu','میں تم سے محبت کرتا ہوں'],
+['Punjabi','ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ'],
+['Gujarati','હું તને પ્રેમ કરું છું'],
+['Marathi','माझं तुझ्यावर प्रेम आहे'],
+['Tamil','நான் உன்னை காதலிக்கிறேன்'],
+['Telugu','నేను నిన్ను ప్రేమిస్తున్నాను'],
+['Kannada','ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ'],
+['Malayalam','ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു'],
+['Nepali','म तिमीलाई माया गर्छु'],
+['Sinhala','මම ඔයාට ආදරෙයි'],
+['Chinese','我爱你'],
+['Japanese','愛してる'],
+['Korean','사랑해'],
+['Thai','ฉันรักคุณ'],
+['Vietnamese','Anh yêu em'],
+['Indonesian','Aku cinta kamu'],
+['Malay','Saya cintakan awak'],
+['Filipino','Mahal kita'],
+['Swahili','Nakupenda'],
+['Zulu','Ngiyakuthanda'],
+['Afrikaans','Ek is lief vir jou'],
+['Yoruba','Mo nifẹ rẹ'],
+['Igbo','A hụrụ m gị n’anya'],
+['Amharic','እወድሃለሁ'],
+['Somali','Waan ku jeclahay'],
+['Hausa','Ina son ka'],
+['Irish','Tá grá agam duit'],
+['Welsh','Rwy’n dy garu di'],
+['Scottish Gaelic','Tha gaol agam ort'],
+['Basque','Maite zaitut'],
+['Catalan','T’estimo'],
+['Galician','Quérote'],
+['Albanian','Të dua'],
+['Armenian','Ես քեզ սիրում եմ'],
+['Georgian','მიყვარხარ'],
+['Azerbaijani','Mən səni sevirəm'],
+['Kazakh','Мен сені сүйемін'],
+['Uzbek','Men seni sevaman'],
+['Mongolian','Би чамд хайртай'],
+['Burmese','မင်းကိုချစ်တယ်'],
+['Khmer','ខ្ញុំស្រឡាញ់អ្នក'],
+['Lao','ຂ້ອຍຮັກເຈົ້າ'],
+['Tibetan','ང་ཁྱེད་རང་ལ་དགའ'],
+['Sanskrit','त्वयि स्निह्यामि'],
+['Latin','Te amo'],
+['Esperanto','Mi amas vin'],
+['Haitian Creole','Mwen renmen ou'],
+['Jamaican Patois','Mi luv yuh'],
+['Quechua','Kuyayki'],
+['Maori','Aroha ahau ki a koe'],
+['Hawaiian','Aloha au iā ʻoe'],
+['Samoan','Ou te alofa ia te oe'],
+['Tongan','ʻOku ou ʻofa ʻiate koe'],
+['Fijian','Au domoni iko'],
+['Greenlandic','Asavakkit'],
+['Estonian','Ma armastan sind'],
+['Latvian','Es tevi mīlu'],
+['Lithuanian','Aš tave myliu'],
+['Macedonian','Те сакам'],
+['Belarusian','Я цябе кахаю'],
+['Bosnian','Volim te'],
+['Maltese','Inħobbok'],
+['Luxembourgish','Ech hunn dech gär'],
+['Frisian','Ik hâld fan dy'],
+['Yiddish','איך האָב דיך ליב'],
+['Kurdish','Ez ji te hez dikim'],
+['Pashto','زه تا سره مینه لرم'],
+['Dari','دوستت دارم'],
+['Odia','ମୁଁ ତୁମକୁ ଭଲ ପାଏ'],
+['Assamese','মই তোমাক ভাল পাওঁ'],
+['Konkani','हांव तुजेर मोग करता'],
+['Bhojpuri','हम तोहरा से प्यार करीला'],
+['Sindhi','مان توسان پيار ڪريان ٿو'],
+['Dogri','में तुगी प्यार करदा'],
+['Meitei','ঐনা নঙবু নুংঙৈ'],
+['Twi','Me dɔ wo'],
+['Shona','Ndinokuda'],
+['Kinyarwanda','Ndagukunda'],
+['Lingala','Nalingi yo'],
+['Wolof','Dama la bëgg'],
+['Malagasy','Tiako ianao'],
+['Sesotho','Kea u rata'],
+['Xhosa','Ndiyakuthanda'],
+['Chichewa','Ndimakukonda'],
+['Tatar','Мин сине яратам'],
+['Bashkir','Мин һине яратам'],
+['Uyghur','مەن سىزنى ياخشى كۆرىمەن'],
+['Tajik','Ман туро дӯст медорам'],
+['Turkmen','Men seni söýýärin'],
+['Kyrgyz','Мен сени сүйөм'],
+['Tetum','Hau hadomi ó']
+
+];
+
+let W = 0;
+let H = 0;
+let dpr = 1;
+let mouseX = 0;
+let mouseY = 0;
+let started = performance.now();
+
+function resize() {
+
+    dpr = Math.min(devicePixelRatio || 1, 2);
+
+    W = innerWidth;
+    H = innerHeight;
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+}
+
+addEventListener('resize', resize);
+resize();
+
+addEventListener('pointermove', e => {
+
+    mouseX = (e.clientX / W - .5) * .5;
+    mouseY = (e.clientY / H - .5) * .35;
+
+});
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const pick = () =>
+    phrases[Math.floor(Math.random() * phrases.length)];
+
+// Generate flower petals
+
+const words = [];
+const count = 2600;
+
+for (let i = 0; i < count; i++) {
+
+    const layer = i % 8;
+    const a = rand(0, Math.PI * 2);
+    const u = rand(.08, 1);
+
+    const radius =
+        u * (1.25 + 0.25 * Math.sin(5 * a + layer * .65));
+
+    const fold = Math.sin(5 * a + layer * .7);
+
+    const z =
+        .34 * Math.cos(u * Math.PI / 2)
+        + .16 * fold * (1 - u)
+        + layer * .045;
+
+    const x = Math.cos(a) * radius;
+    const y = Math.sin(a) * radius * .78;
+
+    const [lang, phrase] = pick();
+
+    words.push({
+
+        x,
+        y,
+        z,
+        angle: a,
+        phrase,
+        lang,
+        seed: rand(0, 10),
+        size: rand(7, 11),
+        layer,
+        phase: rand(0, Math.PI * 2)
+
+    });
+
+}
+
+// Generate stem
+
+const stem = [];
+
+for (let i = 0; i < 260; i++) {
+
+    let t = i / 259;
+    let [l, p] = pick();
+
+    stem.push({
+
+        x: Math.sin(t * 1.2) * .07,
+        y: -.68 - t * 1.75,
+        z: -.18 + Math.cos(t * 5) * .035,
+        phrase: p,
+        lang: l,
+        size: rand(7, 10),
+        phase: rand(0, 6.28)
+
+    });
+
+}
+
+// Generate leaves
+
+const leaves = [];
+
+for (let side of [-1, 1]) {
+
+    for (let i = 0; i < 170; i++) {
+
+        let t = i / 169;
+        let [l, p] = pick();
+
+        let x = side * (.12 + t * .7);
+
+        let y =
+            -1.5 - t * .45
+            + Math.sin(t * Math.PI) * .28;
+
+        let z =
+            -.25 + Math.sin(t * Math.PI) * .15;
+
+        leaves.push({
+
+            x,
+            y,
+            z,
+            phrase: p,
+            lang: l,
+            size: rand(7, 10),
+            phase: rand(0, 6.28)
+
+        });
+
+    }
+
+}
+
+// Background stars
+
+const stars = Array.from({ length: 180 }, () => ({
+
+    x: rand(0, W),
+    y: rand(0, H),
+    r: rand(.3, 1.4),
+    a: rand(.15, .65)
+
+}));
+
+// 3D projection
+
+function project(x, y, z, rot, scale, cx, cy) {
+
+    let X = x * Math.cos(rot) - z * Math.sin(rot);
+
+    let Z = x * Math.sin(rot) + z * Math.cos(rot);
+
+    let Y = y;
+
+    let perspective = 3.8 / (3.8 - Z);
+
+    return {
+
+        x: cx + X * scale * perspective,
+        y: cy - Y * scale * perspective,
+        z: Z,
+        scale: perspective
+
+    };
+
+}
+
+// Main animation
+
+function draw(t) {
+
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = '#050307';
+
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw stars
+
+    for (const s of stars) {
+
+        ctx.globalAlpha =
+            s.a * (.65 + .35 * Math.sin(t * .001 + s.x));
+
+        ctx.fillStyle = '#eac8dc';
+
+        ctx.fillRect(s.x, s.y, s.r, s.r);
+
+    }
+
+    ctx.globalAlpha = 1;
+
+    const elapsed = (t - started) / 1000;
+
+    const assemble = Math.min(
+        1,
+        Math.max(0, (elapsed - 1) / 5)
+    );
+
+    const fade = Math.min(
+        1,
+        Math.max(0, (elapsed - .5) / 2)
+    );
+
+    const cx = W / 2 + mouseX * 70;
+    const cy = H * .51 + mouseY * 50;
+
+    const scale = Math.min(W * .29, H * .36);
+
+    const rot = t * .00012 + mouseX * .7;
+
+    // Draw flower petals
+
+    for (let i = 0; i < words.length; i++) {
+
+        let q = words[i];
+
+        let scatter = 1 - assemble;
+
+        let sx =
+            q.x * (1 + scatter * rand(0, .01))
+            + Math.sin(q.seed + t * .0004) * scatter * 2.2;
+
+        let sy =
+            q.y
+            + Math.cos(q.seed + t * .0003) * scatter * 1.8;
+
+        let p = project(
+            sx, sy, q.z, rot, scale, cx, cy
+        );
+
+        let alpha =
+            .35 + .55 * (
+                .5 + .5 * Math.sin(t * .001 + q.phase)
+            );
+
+        ctx.save();
+
+        ctx.translate(p.x, p.y);
+
+        ctx.rotate(
+            -q.angle * .22
+            + Math.sin(t * .0003 + q.phase) * .12
+        );
+
+        ctx.font = `${q.size * p.scale}px Georgia`;
+
+        ctx.fillStyle =
+            `rgba(${
+                q.layer % 2
+                ? '255,177,211'
+                : '241,143,190'
+            },${alpha * fade})`;
+
+        ctx.shadowColor = '#e879ad';
+        ctx.shadowBlur = 3;
+
+        ctx.fillText(q.phrase, 0, 0);
+
+        ctx.restore();
+
+    }
+
+    // Draw green stem
+
+    for (const q of stem) {
+
+        let p = project(
+            q.x, q.y, q.z, rot, scale, cx, cy
+        );
+
+        ctx.font = `${q.size * p.scale}px Georgia`;
+
+        ctx.fillStyle = 'rgba(112,225,166,.72)';
+
+        ctx.fillText(q.phrase, p.x, p.y);
+
+    }
+
+    // Draw leaves
+
+    for (const q of leaves) {
+
+        let p = project(
+            q.x, q.y, q.z, rot, scale, cx, cy
+        );
+
+        ctx.font = `${q.size * p.scale}px Georgia`;
+
+        ctx.fillStyle = 'rgba(104,213,158,.58)';
+
+        ctx.fillText(q.phrase, p.x, p.y);
+
+    }
+
+    // Central flower glow
+
+    let g = ctx.createRadialGradient(
+        cx,
+        cy - scale * .12,
+        2,
+        cx,
+        cy - scale * .12,
+        scale * .9
+    );
+
+    g.addColorStop(
+        0,
+        'rgba(255,154,204,.10)'
+    );
+
+    g.addColorStop(
+        1,
+        'rgba(255,80,160,0)'
+    );
+
+    ctx.fillStyle = g;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        cx,
+        cy - scale * .12,
+        scale * .9,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Animation progress
+
+    progress.style.width =
+        (Math.min(100, elapsed / 25 * 100)) + '%';
+
+    counter.textContent =
+        `${phrases.length} languages · ${count.toLocaleString()} word fragments`;
+
+    requestAnimationFrame(draw);
+
+}
+
+requestAnimationFrame(draw);
+
+})();
+</script>
+
+</body>
+</html>
